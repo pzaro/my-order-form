@@ -845,11 +845,8 @@ function getGiftQty_(qty, productName) {
 
   if (nutriMX.indexOf(productName) !== -1) return 0;
 
-  const q = _num_(qty);
-  if (q >= 24) return 6;
-  if (q >= 18) return 3;
-  if (q >= 9)  return 1;
-  return 0;
+  // Αναλογική τεμαχιακή: 1 δώρο ανά 4 τεμάχια
+  return Math.floor(_num_(qty) / 4);
 }
 
 

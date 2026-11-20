@@ -1175,10 +1175,7 @@
 
         function getGiftQty(qty, productName) {
             if (isNutriMX(productName)) return 0;
-            if (qty >= 24) return 6;
-            if (qty >= 18) return 3;
-            if (qty >= 9) return 1;
-            return 0;
+            return Math.floor(qty / 4);
         }
 
         function getCart() {
@@ -1349,11 +1346,7 @@
 
         /* ============ ΠΛΑΙΣΙΟ ΕΚΠΤΩΣΕΩΝ ΑΝΑ ΚΩΔΙΚΟ ============ */
 
-        const GIFT_TIERS = [
-            { minQty: 9,  gift: 1 },
-            { minQty: 18, gift: 3 },
-            { minQty: 24, gift: 6 }
-        ];
+        // Αναλογική τεμαχιακή: 1 δώρο ανά 4 τεμάχια (Math.floor(qty/4))
 
         /** Βρίσκει σε ποια ομάδα mix ανήκει ένα προϊόν. */
         function findMixGroup(name) {
@@ -1377,28 +1370,27 @@
             const qty = getQty(i);
             const rows = [];
 
-            // ---------- Τεμαχιακή (δώρα) ----------
+            // ---------- Τεμαχιακή (δώρα — 1 ανά 4 τεμ.) ----------
             if (!isNutriMX(p.name)) {
-                const reached = GIFT_TIERS.filter(function (t) { return qty >= t.minQty; }).pop() || null;
-                const next    = GIFT_TIERS.find(function (t) { return qty < t.minQty; }) || null;
+                const gifts = Math.floor(qty / 4);
+                let chip, hint;
 
-                const chips = GIFT_TIERS.map(function (t) {
-                    const isActive = reached && t.minQty === reached.minQty;
-                    const isNext   = next && t.minQty === next.minQty && qty > 0;
-                    return '<span class="disc-chip' + (isActive ? ' active' : (isNext ? ' next' : '')) + '">' +
-                           (isActive ? '✓ ' : '') + t.minQty + ' + <strong>' + t.gift + '</strong> δώρο</span>';
-                }).join('');
-
-                let hint = '';
-                if (reached) {
-                    hint = '<div class="disc-hint done">🎁 Κερδίζεις ' + reached.gift + ' τεμ. δώρο' +
-                           (next ? ' · +' + (next.minQty - qty) + ' τεμ. για ' + next.gift + ' δώρα' : '') + '</div>';
-                } else if (qty > 0 && next) {
-                    hint = '<div class="disc-hint">➕ Ακόμη ' + (next.minQty - qty) + ' τεμ. για ' +
-                           next.gift + ' τεμ. δώρο</div>';
+                if (gifts > 0) {
+                    const nextGifts = gifts + 1;
+                    const nextQty   = nextGifts * 4;
+                    chip = '<span class="disc-chip active">✓ Δώρο ' + gifts + ' τεμ. (÷4)</span>';
+                    hint = '<div class="disc-hint done">🎁 Κερδίζεις ' + gifts + ' τεμ. δώρο' +
+                           (qty < nextQty ? ' · +' + (nextQty - qty) + ' τεμ. για ' + nextGifts + ' δώρα' : '') + '</div>';
+                } else if (qty > 0) {
+                    const need = 4 - qty;
+                    chip = '<span class="disc-chip next">' + need + ' ακόμη → 1 δώρο</span>';
+                    hint = '<div class="disc-hint">➕ Ακόμη ' + need + ' τεμ. για 1 δώρο</div>';
+                } else {
+                    chip = '<span class="disc-chip">1 δώρο ανά 4 τεμ.</span>';
+                    hint = '';
                 }
 
-                rows.push('<div class="disc-row"><span class="disc-label">🎁 Τεμαχιακή</span>' + chips + '</div>' + hint);
+                rows.push('<div class="disc-row"><span class="disc-label">🎁 Τεμαχιακή</span>' + chip + '</div>' + hint);
             }
 
             // ---------- Mix έκπτωση ----------
